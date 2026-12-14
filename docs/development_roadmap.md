@@ -56,10 +56,15 @@ Status legend: ✅ done · 🟡 partial / limited · ⏳ planned
   settings, notifications
 
 ## Phase 9 — Production readiness
-- ✅ Test suite (mocked integrations, no real email)
+- ✅ Test suite: 97 backend tests, all integrations mocked, no real e-mail
+- ✅ Docker Compose stack verified: Postgres migration, Celery worker and beat, nginx proxy, health checks
+- ✅ Per-source call budgets (e.g. Remotive at most one call every 6 hours)
+- ✅ Seed script to load a local CV as the initial profile (`scripts/seed_profile.py`)
 - ✅ Docs: installation, configuration, user guide, sources, email, security
 - ⏳ Rate-limit login endpoint with Redis (currently in-process)
 - ⏳ Refresh tokens / token revocation list
 - ⏳ Reply detection (read inbox for responses via Gmail/Graph APIs)
 - ⏳ More Moroccan employer Greenhouse/Lever boards in the default catalogue
 - ⏳ i18n of the dashboard UI (FR/AR)
+- ⏳ Frontend unit tests (the UI flow is currently verified end-to-end with a headless browser)
+- ⏳ Optional grammatical-gender setting for French letters (templates are gender-neutral today)
