@@ -42,6 +42,9 @@ docker compose up -d --build
 Open <http://localhost:8080>, create an account and upload your CV. The stack starts in **demo mode**: sample
 jobs, and e-mails are written to a local outbox and never sent. Set `DEMO_MODE=false` for real use.
 
+**Next: read [docs/getting_started.md](docs/getting_started.md).** It lists exactly what you need to provide
+(secrets, CV, a mailbox, optional AI key and alerts), where to get each item, and how to use the app day to day.
+
 Local development without Docker, tests and the seed script are covered in [docs/installation.md](docs/installation.md).
 
 ## Architecture
@@ -69,6 +72,7 @@ More detail is in [docs/architecture.md](docs/architecture.md).
 
 ## Documentation
 
+* **[Getting started: what you need to provide](docs/getting_started.md)**
 * [Installation](docs/installation.md)
 * [Configuration](docs/configuration.md)
 * [User guide](docs/user_guide.md)
