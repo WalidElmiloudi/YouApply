@@ -139,3 +139,14 @@ def test_smtp_password_is_encrypted(client, auth, db):
     assert r.status_code == 201 and "password" not in r.text
     account = db.scalar(select(EmailAccount))
     assert "app-password-123" not in (account.secret_encrypted or "")
+
+
+def test_list_settings_accept_csv_and_json(monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("CORS_ORIGINS", "http://a.test, http://b.test")
+    monkeypatch.setenv("GREENHOUSE_BOARDS", '["acme", "beta"]')
+    monkeypatch.setenv("LEVER_BOARDS", "")
+    s = Settings()
+    assert s.cors_origins == ["http://a.test", "http://b.test"]
+    assert s.greenhouse_boards == ["acme", "beta"] and s.lever_boards == []

@@ -235,3 +235,14 @@ def test_llm_email_with_invented_skill_is_rejected(db):
         False,
     )
     assert ok is not None and ok.generator == "llm"
+
+
+def test_french_templates_are_gender_neutral(db):
+    """The candidate's gender is unknown: French e-mails must not use gendered adjectives."""
+    profile = _Profile()
+    job = _job(db, title="Stage Data", company="Omega", description="Python, SQL", employment_type="internship")
+    for variant in range(8):
+        body = generate_email(profile, job, job.company, None, None, "fr", True, None, variant=variant).body
+        for word in ("Étudiant ", "étudiant ", "heureux", "ravi ", "motivé ", "passionné "):
+            assert word not in body, (variant, word)
+        assert "à ENI" not in body and "à École" not in body

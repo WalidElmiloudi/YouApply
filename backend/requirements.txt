@@ -18,8 +18,9 @@ pdfplumber==0.11.*
 python-docx==1.*
 openpyxl==3.1.*
 reportlab==4.*
-celery[redis]==5.4.*
-redis==5.*
+celery[redis]==5.7.*
+redis>=6.1  # kombu 5.7 transport requirement
+packaging>=24  # required by kombu's redis transport
 anthropic>=0.75
 arabic-reshaper==3.*
 python-bidi==0.6.*

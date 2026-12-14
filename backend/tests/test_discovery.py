@@ -213,3 +213,19 @@ def test_run_discovery_isolates_failing_source(db, monkeypatch):
         report.sources["demo"].startswith("ok") and report.created == 11
     )  # 20-day-old demo job is past the 14-day default window
     assert json.dumps(report.sources)
+
+
+def test_remotive_respects_call_budget(db):
+    """Remotive's terms allow ~4 calls a day: one request per run, at most one run every 6 hours."""
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, json=REMOTIVE)
+
+    http = PoliteHttpClient(transport=httpx.MockTransport(handler), min_delay=0)
+    first = run_discovery(db, ["remotive"], http)
+    second = run_discovery(db, ["remotive"], http)
+    assert first.sources["remotive"].startswith("ok") and len(calls) == 1
+    assert second.sources["remotive"].startswith("skipped")
+    assert len(calls) == 1

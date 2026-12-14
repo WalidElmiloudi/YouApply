@@ -124,3 +124,17 @@ def test_llm_enrichment_drops_hallucinated_facts():
 def test_pipeline_without_llm_uses_rules():
     _, method = process_cv_text(SAMPLE_CV_TEXT_FR, None)
     assert method == "rules"
+
+
+def test_ensure_user_defaults_is_idempotent(db):
+    from app.core.security import hash_password
+    from app.models import User
+    from app.services.profile_service import ensure_user_defaults
+
+    user = User(email="idem@example.com", hashed_password=hash_password("password-123"), full_name="I")
+    db.add(user)
+    db.flush()
+    ensure_user_defaults(db, user)
+    ensure_user_defaults(db, user)  # used to insert a second profile row
+    db.commit()
+    assert user.profile.email == "idem@example.com" and user.preferences and user.automation

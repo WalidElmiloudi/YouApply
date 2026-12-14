@@ -60,6 +60,8 @@ class JobSourceAdapter(ABC):
     terms_url: ClassVar[str] = ""
     official_api: ClassVar[bool] = False  # documented API → governed by API terms rather than robots.txt
     market: ClassVar[str] = "international"  # morocco | international | both
+    # Minimum time between two fetches, enforced by run_discovery (API terms such as "max N calls a day").
+    min_interval_hours: ClassVar[float] = 0
 
     @abstractmethod
     def fetch(self, query: SearchQuery, http: PoliteHttpClient) -> list[NormalizedJob]:

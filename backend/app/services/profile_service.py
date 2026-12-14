@@ -50,12 +50,13 @@ DEFAULT_PREFERENCES = {
 
 def ensure_user_defaults(db: Session, user: User) -> None:
     """Create preferences, automation settings and an empty profile for a new user."""
+    # Assign through the relationships so the in-memory user is up to date and repeated calls are no-ops.
     if user.preferences is None:
-        db.add(JobPreference(user_id=user.id, matching_weights=dict(DEFAULT_WEIGHTS), **DEFAULT_PREFERENCES))
+        user.preferences = JobPreference(matching_weights=dict(DEFAULT_WEIGHTS), **DEFAULT_PREFERENCES)
     if user.automation is None:
-        db.add(AutomationSettings(user_id=user.id, notification_channels=["in_app"]))
+        user.automation = AutomationSettings(notification_channels=["in_app"])
     if user.profile is None:
-        db.add(CandidateProfile(user_id=user.id, full_name=user.full_name, email=user.email))
+        user.profile = CandidateProfile(full_name=user.full_name, email=user.email)
     db.flush()
 
 

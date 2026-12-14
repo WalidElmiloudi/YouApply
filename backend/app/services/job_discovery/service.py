@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -177,6 +177,13 @@ def run_discovery(
             if key == "manual" or (source_keys and key not in source_keys) or (not source_keys and not source.enabled):
                 continue
             adapter = get_adapter(key)
+            if adapter.min_interval_hours and source.last_run_at:
+                last = source.last_run_at if source.last_run_at.tzinfo else source.last_run_at.replace(tzinfo=UTC)
+                if utcnow() - last < timedelta(hours=adapter.min_interval_hours):
+                    report.sources[key] = (
+                        f"skipped: fetched less than {adapter.min_interval_hours:g} h ago (source terms)"
+                    )
+                    continue
             try:
                 items = adapter.fetch(query, http)
             except Exception as exc:  # noqa: BLE001 - one failing source must not stop the others

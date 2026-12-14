@@ -14,11 +14,11 @@ PHRASES: dict[str, dict[str, list[str]]] = {
         "greeting_named": ["Bonjour {contact},"],
         "greeting": ["Madame, Monsieur,", "Bonjour,"],
         "intro_student": [
-            "Actuellement en {degree} à {institution}, je me permets de vous adresser ma candidature pour {poste} au sein {de_company}.",
-            "Étudiant en {degree} à {institution}, je souhaite vous proposer ma candidature pour {poste} chez {company}.",
+            "Actuellement en {degree} ({institution}), je me permets de vous adresser ma candidature pour {poste} au sein {de_company}.",
+            "En formation en {degree} ({institution}), je souhaite vous proposer ma candidature pour {poste} chez {company}.",
         ],
         "intro_student_short": [
-            "Actuellement étudiant à {institution}, je vous adresse ma candidature pour {poste} au sein {de_company}.",
+            "Actuellement en formation ({institution}), je vous adresse ma candidature pour {poste} au sein {de_company}.",
         ],
         "intro": [
             "{headline_sentence}Je vous adresse ma candidature pour {poste} au sein {de_company}.",
@@ -36,7 +36,7 @@ PHRASES: dict[str, dict[str, list[str]]] = {
         "project_short": ["J'ai notamment réalisé le projet {project}{subtitle}, avec {tech}."],
         "experience": ["Mon expérience en tant que {role} chez {org} m'a également permis de consolider ces acquis."],
         "company_known": [
-            "{company_summary_sentence} Je serais heureux de contribuer à vos projets et de progresser au sein de vos équipes.",
+            "{company_summary_sentence} Contribuer à vos projets et progresser au sein de vos équipes serait pour moi une belle opportunité.",
             "Ce qui m'attire chez {company}, c'est {company_summary_lower} Rejoindre vos équipes serait pour moi une réelle opportunité.",
         ],
         "company_unknown": [
@@ -50,7 +50,7 @@ PHRASES: dict[str, dict[str, list[str]]] = {
         "cover": ["Ma lettre de motivation est également jointe."],
         "closing": [
             "Je reste à votre disposition pour un entretien et vous remercie de l'attention portée à ma candidature.\n\nJe vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.",
-            "Je serais ravi d'échanger avec vous lors d'un entretien. Dans l'attente de votre retour, je vous prie de recevoir mes sincères salutations.",
+            "Je serais disponible pour échanger avec vous lors d'un entretien. Dans l'attente de votre retour, je vous prie de recevoir mes sincères salutations.",
         ],
         "etype_internship": [" (stage)"],
     },

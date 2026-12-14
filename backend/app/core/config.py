@@ -1,10 +1,15 @@
 """Application settings loaded from environment variables (see .env.example)."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+# Comma-separated (or JSON) lists from the environment; NoDecode stops pydantic-settings forcing JSON.
+CSVList = Annotated[list[str], NoDecode]
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # backend/
 
@@ -19,7 +24,7 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     frontend_url: str = "http://localhost:5173"
     public_api_url: str = "http://localhost:8000"
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173", "http://localhost:8080"])
+    cors_origins: CSVList = Field(default_factory=lambda: ["http://localhost:5173", "http://localhost:8080"])
 
     # Security
     secret_key: str = "change-me-in-production-please-32chars"
@@ -64,9 +69,9 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
 
     # Sources
-    greenhouse_boards: list[str] = Field(default_factory=list)
-    lever_boards: list[str] = Field(default_factory=list)
-    extra_rss_feeds: list[str] = Field(default_factory=list)
+    greenhouse_boards: CSVList = Field(default_factory=list)
+    lever_boards: CSVList = Field(default_factory=list)
+    extra_rss_feeds: CSVList = Field(default_factory=list)
 
     @field_validator("cors_origins", "greenhouse_boards", "lever_boards", "extra_rss_feeds", mode="before")
     @classmethod
@@ -74,7 +79,7 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             value = value.strip()
             if value.startswith("["):
-                return value  # JSON list, let pydantic parse it
+                return json.loads(value)
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
 
