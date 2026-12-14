@@ -1,0 +1,35 @@
+# Secrets & personal data — never commit
+.env
+.env.*
+!.env.example
+data/*
+!data/.gitkeep
+!data/*/.gitkeep
+*.db
+*.sqlite3
+**/uploads/
+*.pdf
+*.docx
+!docs/**/*.pdf
+AI_Job_Applications.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
