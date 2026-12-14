@@ -27,7 +27,7 @@ class HimalayasAdapter(JobSourceAdapter):
                     continue
                 restrictions = list(item.get("locationRestrictions") or [])
                 tz = item.get("timezoneRestrictions") or []
-                tz_hint = f"UTC{min(tz):+d} to UTC{max(tz):+d}" if tz and len(tz) < 20 else None
+                tz_hint = f"UTC{min(tz):+g} to UTC{max(tz):+g}" if tz and len(tz) < 20 else None
                 salary = None
                 if item.get("minSalary") and item.get("maxSalary"):
                     salary = (

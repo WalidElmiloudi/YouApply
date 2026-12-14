@@ -180,9 +180,8 @@ def run_discovery(
             if adapter.min_interval_hours and source.last_run_at:
                 last = source.last_run_at if source.last_run_at.tzinfo else source.last_run_at.replace(tzinfo=UTC)
                 if utcnow() - last < timedelta(hours=adapter.min_interval_hours):
-                    report.sources[key] = (
-                        f"skipped: fetched less than {adapter.min_interval_hours:g} h ago (source terms)"
-                    )
+                    status = f"skipped: fetched less than {adapter.min_interval_hours:g} h ago (source terms)"
+                    report.sources[key] = source.last_status = status
                     continue
             try:
                 items = adapter.fetch(query, http)

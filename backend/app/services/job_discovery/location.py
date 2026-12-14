@@ -145,6 +145,11 @@ REGIONS: dict[str, set[str]] = {
     "middle east": {"United Arab Emirates", "Saudi Arabia", "Qatar", "Israel", "Turkey"},
     "north africa": {"Morocco", "Tunisia", "Algeria", "Egypt"},
     "europe": {"EU", "United Kingdom", "Switzerland", "Norway"},
+    "nordics": {"Sweden", "Norway", "Denmark", "Finland", "Iceland"},
+    "nordic": {"Sweden", "Norway", "Denmark", "Finland", "Iceland"},
+    "scandinavia": {"Sweden", "Norway", "Denmark"},
+    "dach": {"Germany", "Austria", "Switzerland"},
+    "benelux": {"Belgium", "Netherlands", "Luxembourg"},
     "eu": {"EU"},
     "european union": {"EU"},
     "eea": {"EU", "Norway"},
@@ -167,7 +172,12 @@ _RESTRICTION_RES = [
     re.compile(r"\b([a-z ]+?) only\b"),
     re.compile(r"\b(?:authori[sz]ed|eligible|right) to work in (?:the )?([a-z ,&/]+?)(?:[.;)]|$| without| and)"),
     re.compile(r"\bwork authori[sz]ation (?:in|for) (?:the )?([a-z ,&/]+?)(?:[.;)]|$)"),
-    re.compile(r"\bremote (?:in|within|from) (?:the )?([a-z ,&/]+?)(?:[.;)\-]|$| only| time)"),
+    # Bounded letters-only span: stops at punctuation, digits or a newline even when no terminator follows.
+    re.compile(r"\bremote (?:in|within|from) (?:the )?([a-z ,&/]{2,60})"),
+    re.compile(
+        r"\b(?:open to|hiring in|hiring from|candidates (?:based )?in|applicants (?:based )?in)"
+        r" (?:the )?([a-z ,&/]{2,60})"
+    ),
     re.compile(r"\b(?:us|u\.s\.) citizens?(?:hip)?\b"),
     re.compile(r"\bsecurity clearance\b"),
 ]
@@ -212,6 +222,10 @@ def _find_places(text: str) -> tuple[list[str], list[str], str | None]:
             pattern = r"(?<![a-z])us(?![a-z])(?=.*(only|based|citizen|time|resident|remote))|\(us\)|us-based|us only"
         if re.search(pattern, t) and name not in countries:
             countries.append(name)
+    # Mask country names before looking for regions: "South Africa" must not read as the region "Africa".
+    for key in sorted(COUNTRIES, key=len, reverse=True):
+        if len(key) > 3:
+            t = re.sub(rf"(?<![a-z]){re.escape(key)}(?![a-z])", " ", t)
     for key in REGIONS:
         if re.search(rf"(?<![a-z]){re.escape(key)}(?![a-z])", t) and key not in regions:
             regions.append(key)
@@ -267,6 +281,10 @@ def classify_location(
         info.work_arrangement = "onsite"
 
     countries, regions, city = _find_places(location_raw)
+    # Regions/countries written in the title ("Sales Specialist, Nordics", "Engineer (US)") restrict too.
+    tc, tr, _ = _find_places(title)
+    countries += [c for c in tc if c not in countries]
+    regions += [r for r in tr if r not in regions]
     for r in restrictions or []:
         c2, r2, _ = _find_places(r)
         countries += [c for c in c2 if c not in countries]
@@ -378,7 +396,10 @@ _INTERN_RE = re.compile(
     r"\b(intern|internship|stage|stagiaire|pfe|projet de fin d.etudes|apprenti|alternance|trainee)\b"
 )
 _JUNIOR_RE = re.compile(r"\b(junior|jr\.?|entry[- ]level|graduate|debutant|jeune diplome|new grad|associate)\b")
-_SENIOR_RE = re.compile(r"\b(senior|sr\.?|lead|principal|staff|head of|director|manager|architect|expert|confirme)\b")
+_SENIOR_RE = re.compile(
+    r"\b(senior|sr\.?|lead|principal|staff|head of|director|manager|architect|expert|confirme|"
+    r"cto|cfo|coo|ceo|chief|vp|vice president|co-?founder|founder)\b"
+)
 
 
 def detect_seniority(title: str, description: str = "") -> str:
@@ -389,12 +410,17 @@ def detect_seniority(title: str, description: str = "") -> str:
         return "senior"
     if _JUNIOR_RE.search(t):
         return "junior"
+    if re.search(r"\b(mid|intermediate|confirm)", t):
+        return "mid"
     d = _norm(description[:3000])
-    if _INTERN_RE.search(d) and re.search(r"\b(stage|internship|pfe)\b", d):
+    # In descriptions only unambiguous phrases count: English "stage" ("DevOps stage") is not an internship.
+    if re.search(
+        r"\b(internship|stagiaire|pfe|projet de fin d.etudes|offre de stage|stage (pfe|de fin|d.ete|de \d))", d
+    ):
         return "internship"
     if _JUNIOR_RE.search(d):
         return "junior"
-    return "mid" if re.search(r"\b(mid|intermediate|confirm)", t) else "unknown"
+    return "unknown"
 
 
 def detect_employment_type(title: str, description: str = "", hint: str | None = None) -> str:

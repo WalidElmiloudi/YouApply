@@ -106,6 +106,13 @@ def _skill_hit(skill: str, candidate: set[str]) -> tuple[float, str | None]:
     return 0.0, None
 
 
+_NON_TECH_ROLE = re.compile(
+    r"\b(sales|account executive|account manager|business development|marketing|recruiter|talent acquisition|"
+    r"customer success|customer support|support specialist|receptionist|receptionniste|commercial|comptable|"
+    r"accountant|copywriter|community manager)\b"
+)
+
+
 def _title_score(title: str, description: str, prefs: PreferenceSnapshot, cand: CandidateSnapshot) -> float:
     t = f" {strip_accents(title.lower())} "
     head = strip_accents(description[:600].lower())
@@ -119,6 +126,8 @@ def _title_score(title: str, description: str, prefs: PreferenceSnapshot, cand: 
 
     if any(has(term, t) for term in terms):
         return 1.0
+    if _NON_TECH_ROLE.search(t):
+        return 0.1  # sales / marketing / support roles are outside technical target fields
     if any(s.lower() in t for s in cand.skills if len(s) > 2):
         return 0.75
     if any(has(term, head) for term in terms):
@@ -148,13 +157,20 @@ def score_match(
     required, preferred = analysis.get("required_skills", []), analysis.get("preferred_skills", [])
     matching, missing_required, missing_preferred = [], [], []
     req_scores, pref_scores = [], []
+    missing_core: list[str] = []
     for skills, scores, missing in (
         (required, req_scores, missing_required),
         (preferred, pref_scores, missing_preferred),
     ):
+        title_l = title.lower()
         for skill in skills:
             hit, rel = _skill_hit(skill, cand.skills)
             scores.append(hit)
+            # A technology named in the title ("Backend Engineer (Ruby)") is the core of the role: count it twice.
+            if re.search(rf"(?<![a-z0-9]){re.escape(skill.lower())}(?![a-z0-9])", title_l):
+                scores.append(hit)
+                if hit == 0:
+                    missing_core.append(skill)
             if hit == 1:
                 matching.append(skill)
             elif hit > 0:
@@ -173,7 +189,9 @@ def score_match(
             explicit = min(1.0, explicit * 1.15)
         skills_score = 0.85 * explicit + 0.15 * sim
     else:
-        skills_score = sim
+        # No technical requirement detected: text similarity alone is weak evidence of fit.
+        skills_score = min(0.5, 0.6 * sim)
+        weaknesses.append("No technical requirements detected in the offer")
     breakdown["skills"] = {
         "score": round(skills_score, 3),
         "required": required,
@@ -269,6 +287,20 @@ def score_match(
     eligible = eligibility.eligible is not False
     if not eligible:
         score = min(score, 40.0)
+    # Gates: a strong skill overlap must not hide a level or field mismatch.
+    gap_years = (years_min or 0) - cand.years_experience
+    too_senior = seniority == "senior" or gap_years >= 3
+    if too_senior and "senior" not in prefs.seniority_levels:
+        score = min(score, 60.0)
+        if seniority != "senior":
+            weaknesses.append("Requires much more experience than your profile shows")
+    any_skill_hit = any(h > 0 for h in req_scores + pref_scores)
+    if title_score <= 0.2:
+        score = min(score, 50.0 if any_skill_hit else 45.0)
+        weaknesses.append("Outside your target fields")
+    if missing_core:
+        score = min(score, 65.0)
+        weaknesses.append("Core technology of the role not in your profile: " + ", ".join(missing_core[:3]))
     text_l = f"{title} {description}".lower()
     excluded = [k for k in prefs.excluded_keywords if k and k.lower() in text_l]
     if excluded or any(c and c.lower() in company_name.lower() for c in prefs.excluded_companies):
@@ -305,6 +337,8 @@ def score_match(
 
     if not eligible:
         recommendation = "Skip — you do not meet the location / work-authorisation conditions."
+    elif too_senior and "senior" not in prefs.seniority_levels:
+        recommendation = "Probably too senior for now — apply only if the company also hires juniors."
     elif category == "excellent":
         recommendation = "Apply now — this offer fits your profile very well."
     elif category == "good":

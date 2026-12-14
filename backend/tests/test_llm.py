@@ -66,3 +66,67 @@ def test_openai_compatible_provider():
     provider.http = httpx.Client(base_url="http://llm.local/v1", transport=httpx.MockTransport(handler))
     assert provider.complete_json("s", "p", {}) == {"a": 1}
     assert provider.embed(["x", "y"]) == [[1.0, 0.0], [0.0, 1.0]]
+
+
+def test_schemas_are_adapted_for_structured_outputs():
+    from app.services.cv_parser.pipeline import PROFILE_SCHEMA
+    from app.services.email_generator.generator import EMAIL_SCHEMA
+    from app.services.job_matching.analyzer import ANALYSIS_SCHEMA
+    from app.services.llm.anthropic_provider import strict_schema
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("type") == "object" or "properties" in node:
+                assert node["additionalProperties"] is False
+            assert not {"minimum", "maximum", "minLength", "maxLength"} & node.keys()
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    for schema in (PROFILE_SCHEMA, EMAIL_SCHEMA, ANALYSIS_SCHEMA):
+        walk(strict_schema(schema))
+
+    messages = FakeMessages(_response('{"subject": "s", "body": "b"}'))
+    _provider(messages).complete_json("s", "p", EMAIL_SCHEMA)
+    walk(messages.calls[0]["output_config"]["format"]["schema"])
+
+
+def test_missing_credentials_fall_back_to_rules():
+    messages = FakeMessages(error=TypeError("Could not resolve authentication method"))
+    assert _provider(messages).complete_json("s", "p", {}) is None
+    assert _provider(messages).complete_text("s", "p") is None
+
+
+def test_llm_job_analysis_only_for_promising_jobs(client, onboarded, db, monkeypatch):
+    """Cost control: the LLM is consulted only for eligible jobs whose rule score is at least 50."""
+    from sqlalchemy import select
+
+    from app.models import JobMatch, JobOffer, User
+    from app.services.job_matching import service as matching
+
+    calls = []
+
+    class CountingLLM:
+        name = "fake"
+
+        def complete_json(self, system, prompt, schema, max_tokens=4000):
+            calls.append(prompt[:40])
+            return {"required_skills": [], "preferred_skills": [], "responsibilities": []}
+
+        def embed(self, texts):
+            return None
+
+    monkeypatch.setattr(matching, "provider_for_user", lambda automation: CountingLLM())
+    for job in db.scalars(select(JobOffer)):
+        job.analysis = {}
+    db.commit()
+    user = db.scalar(select(User))
+    matching.match_jobs_for_user(db, user, rematch=True)
+    matches = list(db.scalars(select(JobMatch)))
+    promising = [m for m in matches if m.eligible and m.score >= 40]
+    assert 0 < len(calls) <= len(promising) < len(matches)
+    calls.clear()
+    matching.match_jobs_for_user(db, user, rematch=True)
+    assert calls == []  # analysis cached with llm_checked

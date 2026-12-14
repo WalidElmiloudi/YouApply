@@ -229,3 +229,29 @@ def test_remotive_respects_call_budget(db):
     assert first.sources["remotive"].startswith("ok") and len(calls) == 1
     assert second.sources["remotive"].startswith("skipped")
     assert len(calls) == 1
+
+
+def test_himalayas_fractional_timezones():
+    data = {"jobs": [{**HIMALAYAS["jobs"][0], "timezoneRestrictions": [-3.5, 0, 5.5]}]}
+    jobs = HimalayasAdapter().fetch(SearchQuery(keywords=["data"]), make_http({"https://himalayas.app": data}))
+    assert jobs[0].timezone_hint == "UTC-3.5 to UTC+5.5"
+
+
+def test_internship_not_inferred_from_english_stage():
+    from app.services.job_discovery.location import detect_seniority
+
+    assert detect_seniority("Backend Engineer", "Join our Plan stage. The DevOps stage team…") == "unknown"
+    assert detect_seniority("Data Analyst", "Nous proposons un stage de fin d'études") == "internship"
+    assert detect_seniority("Intermediate Backend Engineer") == "mid"
+
+
+def test_remote_within_restriction_without_terminator():
+    from app.services.job_discovery.location import check_eligibility, classify_location
+
+    info = classify_location(
+        "Anywhere in the World",
+        "Data Scientist",
+        "Headquarters: NY, or Remote within Canada or United States  In 1999, NASA",
+        True,
+    )
+    assert check_eligibility(info, "Morocco").eligible is False

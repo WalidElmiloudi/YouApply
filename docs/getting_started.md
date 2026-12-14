@@ -143,11 +143,28 @@ Full walkthrough: [email_integration.md](email_integration.md).
 
 ## Optional extras
 
-### AI provider (better parsing and writing)
-Without it, everything works with rules and templates. With it, CV extraction and e-mail wording improve.
-**Settings → AI provider**:
-* **Anthropic Claude**: paste an API key from <https://console.anthropic.com/>. The model defaults to `claude-opus-5-5`.
-* **OpenAI-compatible**: base URL, model and key (OpenAI, Groq or Mistral). A local Ollama server works too, at
+### AI provider: Claude (better parsing and writing)
+
+**What you provide:** one Anthropic API key, from <https://console.anthropic.com/> → *API keys*. Billing is per use.
+
+Put it in **one** of these places. Never paste it into a chat or commit it.
+* **Dashboard → Settings → AI provider** → *Anthropic Claude* → paste the key → Save. The key is stored encrypted and
+  applies to your account only. **(Recommended.)**
+* or `.env`: `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-opus-5-5`, `LLM_API_KEY=sk-ant-…`, then `docker compose up -d`.
+  This becomes the default for every account.
+
+What Claude is used for, and how cost is kept low:
+* **CV parsing**: one call per CV upload. Anything Claude returns that is not in your CV is discarded.
+* **Job analysis**: every job is first scored with rules. Claude is called **only for eligible jobs scoring 50 or more**,
+  once per job, and then the job is re-scored. Out of ~300 jobs a day, typically a few dozen calls.
+* **Application e-mails**: one call per prepared draft. If the e-mail mentions a skill you do not have, it is
+  replaced by the template version.
+
+If the key is missing or invalid, everything keeps working with the rule-based engine. The logs then show
+`Anthropic request failed`.
+
+### Other AI providers
+**Settings → AI provider → OpenAI-compatible**: base URL, model and key (OpenAI, Groq or Mistral). A local Ollama server works too, at
   `http://host.docker.internal:11434/v1` when running in Docker.
 
 Keys are stored encrypted. Every AI answer is checked against your CV, and invented skills are thrown away.
@@ -212,6 +229,12 @@ Start with *Approval required* for a few weeks before considering automatic mode
 | Update to the latest code | `git pull && docker compose up -d --build` (migrations run automatically) |
 | Run a job search now | Dashboard → **Find new jobs** |
 
+### After an upgrade: re-score stored jobs
+When classification or scoring rules change, re-apply them to jobs already in the database:
+```bash
+docker compose exec backend python -m scripts.reclassify_jobs
+```
+
 ### Backups
 Back up three things: the database, the files volume, and your `.env` (especially `ENCRYPTION_KEY`).
 
@@ -231,6 +254,8 @@ The volume name is `<folder>_app_data`. Run `docker volume ls` to check it.
 | A service is not *healthy* | `docker compose logs <service>` |
 | "port is already allocated" | Change `FRONTEND_PORT` / `BACKEND_PORT` in `.env` |
 | CV upload: "could not read" | Export the CV again as a text PDF (not a scan) or as DOCX |
+| Few Moroccan offers | Automated Moroccan sources are limited (Dreamjob.ma RSS). Add employers' Greenhouse/Lever boards, and use **Import job** for Rekrute, LinkedIn and others |
+| No e-mail drafts prepared | Normal when offers are applied to through a website (most remote boards). Drafts are prepared only when an offer publishes an HR e-mail |
 | No jobs in real mode | Check **Settings → Job sources** for errors; widen preferences (keywords, max age) |
 | Applications are not sent | Is a mailbox connected? Is sending paused? Was the application approved? Has the daily limit been reached? |
 | "Connect Gmail" is missing | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are not set; restart after adding them |

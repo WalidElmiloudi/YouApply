@@ -171,3 +171,45 @@ def test_exclusions_apply():
 )
 def test_categories(score, cat):
     assert categorize(score) == cat
+
+
+def test_senior_role_never_ranks_good_for_junior_profile():
+    result = _score({**BASE, "years_min": 5}, seniority="senior", title="Senior Machine Learning Engineer")
+    assert result.score <= 60 and result.recommendation.startswith("Probably too senior")
+
+
+def test_off_field_job_without_skills_is_low():
+    analysis = {**BASE, "required_skills": [], "preferred_skills": []}
+    result = _score(analysis, title="Réceptionniste hôtel", description="Accueil des clients, réservations.")
+    assert result.category == "low"
+
+
+def test_skill_named_in_title_weighs_more():
+    analysis = {**BASE, "required_skills": ["Ruby", "Python", "SQL", "Git"]}
+    in_title = _score(analysis, title="Backend Engineer (Ruby)").breakdown["skills"]["score"]
+    not_in_title = _score(analysis, title="Backend Engineer").breakdown["skills"]["score"]
+    assert in_title < not_in_title
+
+
+def test_south_africa_is_not_the_africa_region():
+    info = classify_location("Egypt, South Africa", "Python Tutor", "", True)
+    assert check_eligibility(info, "Morocco").eligible is False
+    assert check_eligibility(classify_location("Remote, Africa", "Dev", "", True), "Morocco").eligible is True
+
+
+def test_nordics_and_executive_titles():
+    assert check_eligibility(classify_location("Nordics", "Sales Specialist", "", True), "Morocco").eligible is False
+    assert detect_seniority("CTO & Co-Founder") == "senior"
+
+
+def test_missing_core_technology_caps_score():
+    analysis = {**BASE, "required_skills": ["Ruby", "Python", "SQL", "pandas"]}
+    result = _score(analysis, title="Backend Engineer (Ruby)")
+    assert result.score <= 65 and any("Ruby" in w for w in result.weaknesses)
+
+
+def test_region_in_title_and_sales_roles():
+    info = classify_location("Anywhere in the World", "Lakebase Sales Specialist, Nordics", "", True)
+    assert check_eligibility(info, "Morocco").eligible is False
+    result = _score({**BASE, "required_skills": ["SQL"]}, title="Sales Specialist")
+    assert result.score <= 50

@@ -94,27 +94,46 @@ def _semantic(llm: LLMProvider, cand: CandidateSnapshot, job: JobOffer) -> float
     return max(0.0, min(1.0, (dot / norm - 0.2) / 0.5)) if norm else None
 
 
+LLM_ANALYSIS_MIN_SCORE = 50.0  # only promising, eligible jobs are worth an LLM call
+
+
 def match_job(
     db: Session, user: User, job: JobOffer, cand: CandidateSnapshot, prefs: PreferenceSnapshot, llm: LLMProvider
 ) -> tuple[JobMatch, bool]:
+    """Two-stage scoring: rules first for every job; the LLM refines the analysis only for promising
+    eligible jobs (cost control), and the job is then re-scored."""
     if not job.analysis:
-        job.analysis = analyze_job(job.title, job.description, llm)
+        job.analysis = analyze_job(job.title, job.description, None)
     eligibility = check_eligibility(location_info_of(job), user.preferences.candidate_country or "Morocco")
     semantic = _semantic(llm, cand, job) if llm.name == "openai_compatible" else None
-    result = score_match(
-        job.title,
-        job.description,
-        job.company_name,
-        job.seniority,
-        job.work_arrangement,
-        job.employment_type,
-        job.city,
-        job.analysis,
-        eligibility,
-        cand,
-        prefs,
-        semantic,
-    )
+
+    def score():
+        return score_match(
+            job.title,
+            job.description,
+            job.company_name,
+            job.seniority,
+            job.work_arrangement,
+            job.employment_type,
+            job.city,
+            job.analysis,
+            eligibility,
+            cand,
+            prefs,
+            semantic,
+        )
+
+    result = score()
+    if (
+        llm.name != "heuristic"
+        and not job.analysis.get("llm_checked")
+        and result.eligible
+        and result.score >= LLM_ANALYSIS_MIN_SCORE
+    ):
+        refined = analyze_job(job.title, job.description, llm)
+        if refined.get("method") == "rules+llm":  # LLM unavailable → retried on a later run
+            job.analysis = {**refined, "llm_checked": True}
+            result = score()
     match = db.scalar(select(JobMatch).where(JobMatch.user_id == user.id, JobMatch.job_id == job.id))
     created = match is None
     if created:
