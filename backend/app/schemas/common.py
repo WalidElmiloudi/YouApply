@@ -399,7 +399,7 @@ class SMTPAccountIn(BaseModel):
     display_name: str = ""
     smtp_host: str = Field(min_length=3, max_length=200)
     smtp_port: int = Field(default=587, ge=1, le=65535)
-    smtp_username: str = Field(min_length=1, max_length=255)
+    smtp_username: str = Field(default="", max_length=255)  # empty → the e-mail address
     smtp_password: str = Field(min_length=1, max_length=500)
     smtp_use_tls: bool = True
 

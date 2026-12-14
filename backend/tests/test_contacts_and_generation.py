@@ -246,3 +246,47 @@ def test_french_templates_are_gender_neutral(db):
         for word in ("Étudiant ", "étudiant ", "heureux", "ravi ", "motivé ", "passionné "):
             assert word not in body, (variant, word)
         assert "à ENI" not in body and "à École" not in body
+
+
+def test_smtp_credentials_are_normalised():
+    from app.services.email_sender.smtp import normalize_credentials
+
+    assert normalize_credentials("smtp.gmail.com", "me@gmail.com", "w", "abcd efgh ijkl mnop") == (
+        "me@gmail.com",
+        "abcdefghijklmnop",
+    )
+    assert normalize_credentials("mail.example.ma", "me@example.ma", "", " secret pass ") == (
+        "me@example.ma",
+        "secret pass",
+    )
+    assert normalize_credentials("mail.example.ma", "me@example.ma", "login42", "x") == ("login42", "x")
+
+
+def test_smtp_disconnect_during_login_explains_the_username(monkeypatch):
+    import smtplib
+
+    import pytest
+
+    from app.services.email_sender.base import OutgoingEmail, SendError
+    from app.services.email_sender.smtp import SMTPSender
+
+    class FakeSMTP:
+        def __init__(self, *a, **k):
+            pass
+
+        def starttls(self, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def login(self, u, p):
+            raise smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
+
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+    msg = OutgoingEmail(sender_email="me@gmail.com", sender_name="Me", to="me@gmail.com", subject="t", body="b")
+    with pytest.raises(SendError, match="full e-mail address"):
+        SMTPSender("smtp.gmail.com", 587, "w", "x").send(msg)

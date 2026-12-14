@@ -4,7 +4,7 @@ from app.core.security import decrypt_secret
 from app.models import EmailAccount
 from app.services.email_sender.api_senders import GmailSender, OutlookSender
 from app.services.email_sender.mock import MockSender
-from app.services.email_sender.smtp import SMTPSender
+from app.services.email_sender.smtp import SMTPSender, normalize_credentials
 
 _override = None  # tests inject a sender here
 
@@ -22,11 +22,11 @@ def sender_for(account: EmailAccount):
     if account.provider == "outlook":
         return OutlookSender(account)
     if account.provider == "smtp":
-        return SMTPSender(
+        username, password = normalize_credentials(
             account.smtp_host or "",
-            account.smtp_port or 587,
+            account.email_address,
             account.smtp_username,
             decrypt_secret(account.secret_encrypted),
-            account.smtp_use_tls,
         )
+        return SMTPSender(account.smtp_host or "", account.smtp_port or 587, username, password, account.smtp_use_tls)
     return MockSender()

@@ -13,6 +13,7 @@ from app.schemas.common import AutomationIn, AutomationOut, EmailAccountOut, LLM
 from app.services.email_sender import oauth
 from app.services.email_sender.base import OutgoingEmail, SendError
 from app.services.email_sender.factory import sender_for
+from app.services.email_sender.smtp import normalize_credentials
 from app.services.profile_service import ensure_user_defaults
 
 router = APIRouter(tags=["settings"])
@@ -125,8 +126,12 @@ def add_smtp(payload: SMTPAccountIn, user: CurrentUser, db: DB):
         db.add(account)
     account.display_name = payload.display_name
     account.smtp_host, account.smtp_port = payload.smtp_host, payload.smtp_port
-    account.smtp_username, account.smtp_use_tls = payload.smtp_username, payload.smtp_use_tls
-    account.secret_encrypted = encrypt_secret(payload.smtp_password)
+    username, password = normalize_credentials(
+        payload.smtp_host, payload.email_address, payload.smtp_username, payload.smtp_password
+    )
+    account.smtp_host = payload.smtp_host.strip()
+    account.smtp_username, account.smtp_use_tls = username, payload.smtp_use_tls
+    account.secret_encrypted = encrypt_secret(password)
     account.status = "connected"
     db.flush()
     _make_default(db, user, account)

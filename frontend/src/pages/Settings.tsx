@@ -57,12 +57,12 @@ function EmailSettings() {
       <Alert><ShieldCheck className="mr-1 inline h-4 w-4" />Passwords and tokens are encrypted at rest and never shown again. Gmail/Outlook access only requests permission to send e-mail (and to create drafts for Gmail).</Alert>
       <Modal open={smtpOpen} onClose={() => setSmtpOpen(false)} title="Add an SMTP account">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="E-mail address" className="sm:col-span-2"><Input type="email" value={smtp.email_address} onChange={(e) => setSmtp({ ...smtp, email_address: e.target.value, smtp_username: smtp.smtp_username || e.target.value })} /></Field>
+          <Field label="E-mail address" className="sm:col-span-2"><Input type="email" value={smtp.email_address} onChange={(e) => setSmtp({ ...smtp, email_address: e.target.value, smtp_username: !smtp.smtp_username || smtp.smtp_username === smtp.email_address ? e.target.value : smtp.smtp_username })} /></Field>
           <Field label="Display name" className="sm:col-span-2"><Input value={smtp.display_name} onChange={(e) => setSmtp({ ...smtp, display_name: e.target.value })} /></Field>
           <Field label="SMTP host"><Input value={smtp.smtp_host} onChange={(e) => setSmtp({ ...smtp, smtp_host: e.target.value })} placeholder="smtp.gmail.com" /></Field>
           <Field label="Port"><Input type="number" value={smtp.smtp_port} onChange={(e) => setSmtp({ ...smtp, smtp_port: Number(e.target.value) })} /></Field>
-          <Field label="Username"><Input value={smtp.smtp_username} onChange={(e) => setSmtp({ ...smtp, smtp_username: e.target.value })} /></Field>
-          <Field label="Password" hint="Use an app password when available."><Input type="password" autoComplete="new-password" value={smtp.smtp_password} onChange={(e) => setSmtp({ ...smtp, smtp_password: e.target.value })} /></Field>
+          <Field label="Username" hint="Usually your full e-mail address (required for Gmail and Outlook)."><Input value={smtp.smtp_username} onChange={(e) => setSmtp({ ...smtp, smtp_username: e.target.value })} /></Field>
+          <Field label="Password" hint="Gmail: an app password (16 letters) from myaccount.google.com/apppasswords, not your normal password."><Input type="password" autoComplete="new-password" value={smtp.smtp_password} onChange={(e) => setSmtp({ ...smtp, smtp_password: e.target.value })} /></Field>
         </div>
         <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={() => setSmtpOpen(false)}>Cancel</Button><Button onClick={() => addSmtp.mutate(undefined)} loading={addSmtp.isPending}>Save</Button></div>
       </Modal>
