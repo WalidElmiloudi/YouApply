@@ -58,7 +58,7 @@ function ApplicationEditor({ app, onClose }: { app: Application; onClose: () => 
           <Link to={`/jobs/${app.job_id}`} className="ml-auto text-xs text-brand-700 hover:underline">View job</Link>
         </div>
         {app.last_error && <Alert tone="red">Last error: {app.last_error}</Alert>}
-        {!isEmail && <Alert>This offer is applied to through {METHOD[app.method]?.toLowerCase() ?? "the website"}. Use the text below as your cover letter, then mark it as applied.</Alert>}
+        {!isEmail && <Alert>This offer is applied to through {METHOD[app.method]?.toLowerCase() ?? "the website"}. Download the tailored CV and use the text below as your cover letter, then mark it as applied.</Alert>}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Recipient" hint={v ? <span>{v.text}{app.contact_source_url && <> · <a className="underline" href={app.contact_source_url} target="_blank" rel="noreferrer">source</a></>}</span> : "No public HR e-mail was found. Enter one only if it is published by the company."}>
@@ -66,7 +66,9 @@ function ApplicationEditor({ app, onClose }: { app: Application; onClose: () => 
           </Field>
           <Field label="Attachments">
             <div className="flex flex-wrap gap-2 pt-1.5 text-sm">
-              {app.cv_filename && <Badge tone="slate"><FileText className="h-3 w-3" />{app.cv_filename}</Badge>}
+              {app.has_tailored_cv
+                ? <button onClick={() => download(`/applications/${app.id}/cv`, `cv_tailored_${app.id}.pdf`)} className="inline-flex" title="One-page CV built from your profile for this offer: relevant skills and projects first"><Badge tone="brand"><FileText className="h-3 w-3" />Tailored CV (PDF)</Badge></button>
+                : app.cv_filename && <Badge tone="slate"><FileText className="h-3 w-3" />{app.cv_filename}</Badge>}
               {app.has_cover_letter && <button onClick={() => download(`/applications/${app.id}/cover-letter`, `cover_letter_${app.id}.pdf`)} className="inline-flex"><Badge tone="brand"><FileText className="h-3 w-3" />Cover letter (PDF)</Badge></button>}
             </div>
           </Field>

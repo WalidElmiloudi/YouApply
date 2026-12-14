@@ -61,6 +61,7 @@ class Application(TimestampMixin, Base):
     recipient_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     language: Mapped[str] = mapped_column(String(5), default="fr")
     cover_letter_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    tailored_cv_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     approved_by: Mapped[str | None] = mapped_column(String(20), nullable=True)  # user | auto_rule
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

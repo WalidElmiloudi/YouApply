@@ -75,6 +75,8 @@ class AutomationSettings(TimestampMixin, Base):
     company_cooldown_days: Mapped[int] = mapped_column(Integer, default=30)
     sending_paused: Mapped[bool] = mapped_column(Boolean, default=False)  # global opt-out switch
     generate_cover_letters: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Attach a one-page CV tailored to each offer (built only from profile content) instead of the original file.
+    tailor_cv: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     auto_prepare_min_score: Mapped[int] = mapped_column(Integer, default=70)
     # Discovery
     discovery_enabled: Mapped[bool] = mapped_column(Boolean, default=True)

@@ -124,7 +124,7 @@ export default function JobDetail() {
                 ) : (
                   <>
                     <a href={job.apply_url || job.url} target="_blank" rel="noreferrer"><Button className="w-full"><ExternalLink className="h-4 w-4" />Apply on the website</Button></a>
-                    <Button variant="secondary" className="w-full" onClick={() => prepare.mutate(undefined)} loading={prepare.isPending}>Prepare a cover letter anyway</Button>
+                    <Button variant="secondary" className="w-full" onClick={() => prepare.mutate(undefined)} loading={prepare.isPending}>Prepare tailored CV + cover letter</Button>
                   </>
                 )}
               </div>

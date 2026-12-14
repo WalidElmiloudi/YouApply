@@ -108,6 +108,7 @@ function AutomationSettings() {
           <Field label="Automatic sending minimum score" hint="Applies only in automatic mode (55–100)."><Input type="number" min={55} max={100} defaultValue={a.auto_send_min_score} onBlur={(e) => save.mutate({ auto_send_min_score: Number(e.target.value) })} /></Field>
           <div className="sm:col-span-2 space-y-1">
             <Toggle label="Attach a generated cover letter (PDF)" checked={a.generate_cover_letters} onChange={(v) => save.mutate({ generate_cover_letters: v })} />
+            <Toggle label="Tailor the CV to each offer" description="One page built only from your profile: relevant skills and projects first, unrelated ones left out. Nothing is added." checked={a.tailor_cv} onChange={(v) => save.mutate({ tailor_cv: v })} />
             <Toggle label="Automatic mode: only verified official HR addresses" checked={a.auto_send_require_verified_contact} onChange={(v) => save.mutate({ auto_send_require_verified_contact: v })} />
             <Toggle label="Search for new jobs automatically" checked={a.discovery_enabled} onChange={(v) => save.mutate({ discovery_enabled: v })} />
           </div>

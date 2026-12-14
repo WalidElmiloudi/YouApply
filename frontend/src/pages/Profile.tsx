@@ -1,4 +1,4 @@
-import { Download, FileUp, Plus, RefreshCw, Star, Trash2 } from "lucide-react";
+import { Download, FileUp, Github, Plus, RefreshCw, Star, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -45,6 +45,59 @@ function CVUpload() {
             </li>
           ))}
         </ul>
+      )}
+    </Card>
+  );
+}
+
+type Repo = { name: string; url: string; description: string; technologies: string[]; topics: string[]; stars: number; pushed_at: string | null; already_in_profile: boolean; matches_project: string | null; readme_skills: string[] };
+
+function GitHubImport() {
+  const client = useQueryClient();
+  const { data: suggestion } = useApiQuery<{ username: string | null }>(["github-suggestion"], "/profile/github");
+  const [username, setUsername] = useState("");
+  const [repos, setRepos] = useState<Repo[] | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [addSkills, setAddSkills] = useState(true);
+  const [owner, setOwner] = useState(false);
+  const user = username || suggestion?.username || "";
+  const preview = useApiMutation((u: string) => api.post<{ repositories: Repo[] }>("/profile/github/preview", { username: u }), {
+    onSuccess: (r) => { setRepos(r.repositories); setSelected(r.repositories.filter((x) => !x.already_in_profile && (x.matches_project || x.description)).slice(0, 8).map((x) => x.name)); },
+  });
+  const importRepos = useApiMutation(async () => {
+    await client.cancelQueries({ queryKey: ["profile"] });
+    return api.post<ProfileT>("/profile/github/import", { username: user, repositories: selected, add_skills: addSkills, confirm_owner: owner });
+  }, { success: "Projects imported. Review them in your profile, then save.", invalidate: [["jobs"], ["stats"]], onSuccess: (p) => { client.setQueryData(["profile"], p); setRepos(null); } });
+  const toggle = (name: string) => setSelected((s) => (s.includes(name) ? s.filter((x) => x !== name) : [...s, name]));
+
+  return (
+    <Card title="Projects from GitHub">
+      <p className="mb-3 text-sm text-slate-600">Reads your <strong>public, non-fork</strong> repositories (name, description, languages, topics, README). You choose what to add.</p>
+      <div className="flex gap-2">
+        <Input value={user} onChange={(e) => setUsername(e.target.value)} placeholder="GitHub username" />
+        <Button onClick={() => user && preview.mutate(user)} loading={preview.isPending} disabled={!user}><Github className="h-4 w-4" />Scan</Button>
+      </div>
+      {repos && (
+        <div className="mt-4 space-y-2">
+          {repos.length === 0 && <Alert>No public repositories of your own were found.</Alert>}
+          {repos.map((r) => (
+            <label key={r.name} className={"flex cursor-pointer gap-2 rounded-lg border p-2.5 text-sm " + (selected.includes(r.name) ? "border-brand-400 bg-brand-50" : "border-slate-200")}>
+              <input type="checkbox" className="mt-1" disabled={r.already_in_profile} checked={selected.includes(r.name)} onChange={() => toggle(r.name)} />
+              <div className="min-w-0">
+                <div className="font-medium text-slate-900">{r.name} {r.already_in_profile ? <Badge tone="green">linked</Badge> : r.matches_project && <Badge tone="amber" title="Importing adds this link and its technologies to that CV project instead of a duplicate">= CV project “{r.matches_project}”</Badge>} {r.stars > 0 && <span className="text-xs text-slate-500">★ {r.stars}</span>}</div>
+                {r.description && <p className="text-slate-600">{r.description}</p>}
+                {r.technologies.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{r.technologies.map((t) => <Badge key={t} tone="blue">{t}</Badge>)}</div>}
+                {r.readme_skills.length > 0 && <p className="mt-1 text-xs text-slate-500">Mentioned in README (not added as skills): {r.readme_skills.join(", ")}</p>}
+                {!r.description && !r.matches_project && <p className="mt-1 text-xs text-amber-700">No description on GitHub. Add one in your profile after importing.</p>}
+              </div>
+            </label>
+          ))}
+          {repos.length > 0 && <>
+            <Toggle label="Add their languages and topics to my skills" description="Only what GitHub reports as used in the code. README mentions are not added." checked={addSkills} onChange={setAddSkills} />
+            <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" className="mt-1" checked={owner} onChange={(e) => setOwner(e.target.checked)} />I confirm this GitHub account is mine and these projects are my own work.</label>
+            <Button className="w-full" onClick={() => importRepos.mutate(undefined)} loading={importRepos.isPending} disabled={!owner || selected.length === 0}>Import {selected.length} project{selected.length === 1 ? "" : "s"}</Button>
+          </>}
+        </div>
       )}
     </Card>
   );
@@ -232,7 +285,7 @@ export default function Profile() {
       <div className="mt-6">
         {tab === "preferences" ? <PreferencesEditor /> : (
           <div className="grid gap-6 xl:grid-cols-3">
-            <div className="xl:col-span-1"><CVUpload /></div>
+            <div className="space-y-6 xl:col-span-1"><CVUpload /><GitHubImport /></div>
             <div className="xl:col-span-2">
               {isLoading ? <Spinner /> : profile ? <ProfileEditor key={profile.updated_at} profile={profile} syncing={isFetching} /> : error?.status === 404 ? <Alert>Upload your CV to create your profile.</Alert> : null}
             </div>

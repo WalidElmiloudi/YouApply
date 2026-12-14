@@ -67,6 +67,8 @@ class Settings(BaseSettings):
 
     # Notifications
     telegram_bot_token: str = ""
+    # Optional GitHub token (read-only, public repos) to raise the API rate limit from 60 to 5000 requests/hour.
+    github_token: str = ""
 
     # Sources
     greenhouse_boards: CSVList = Field(default_factory=list)

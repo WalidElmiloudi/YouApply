@@ -229,6 +229,34 @@ Start with *Approval required* for a few weeks before considering automatic mode
 | Update to the latest code | `git pull && docker compose up -d --build` (migrations run automatically) |
 | Run a job search now | Dashboard → **Find new jobs** |
 
+### Projects from GitHub
+**Profile & CV → Projects from GitHub** → enter your username → **Scan**. Only your public, non-fork repositories
+are read, through GitHub's official API. For each repository the scan collects:
+* **Technologies** backed by the code: GitHub's language statistics, topics, `requirements.txt`, and the `import` lines
+  of a notebook. Tools mentioned only in a README are listed separately and are never added as skills.
+* **CV matches**: a repository that matches a CV project (`BrainScan_V2` ↔ "BrainScan AI") adds its link and
+  technologies to that project instead of creating a duplicate.
+* **Descriptions** come from GitHub. Repositories without one are flagged; add a description in your profile after
+  importing.
+
+Tick the repositories, confirm the account is yours, then click **Import**. Jobs are re-scored automatically.
+GitHub allows 60 anonymous requests per hour, and about 50 are used per scan. To scan more often, add a token
+(no scopes needed) as `GITHUB_TOKEN` in `.env`.
+
+### Tailored CV per offer
+For each prepared application, a one-page PDF CV is generated from your profile:
+* **Selected and ordered:** the skills the offer asks for come first, then related ones, and the most relevant
+  projects are kept (2 to 4). Unrelated projects and skills are left out.
+* **Kept in full:** education, experience and languages.
+* **Never added:** nothing is written that isn't in your profile, and nothing is reworded.
+
+It is attached instead of your original file. **Applications** → **Tailored CV (PDF)** shows it before you approve.
+Turn this off in **Settings → Sending** (*Tailor the CV to each offer*).
+
+**Offers applied to on a website** (the "external platform" method, most remote job boards): the app does not fill in
+or submit forms on other sites. Their terms usually forbid it, and many use CAPTCHAs. Click **Prepare tailored CV + cover letter**
+to get the tailored CV and the cover letter, then submit them on the site and click **I applied**.
+
 ### After an upgrade: re-score stored jobs
 When classification or scoring rules change, re-apply them to jobs already in the database:
 ```bash

@@ -3,7 +3,7 @@ export interface User { id: number; email: string; full_name: string; created_at
 export interface Skill { name: string; category: string; source: string }
 export interface Education { institution: string; degree: string; details?: string; start_year?: number | null; end_year?: number | null; in_progress?: boolean }
 export interface Experience { title: string; company: string; description: string; start_year?: number | null; end_year?: number | null; current?: boolean; technologies?: string[] }
-export interface Project { name: string; subtitle?: string; description: string; technologies: string[] }
+export interface Project { name: string; subtitle?: string; description: string; technologies: string[]; url?: string; source?: string }
 export interface Certification { name: string; description?: string }
 export interface LanguageSkill { language: string; level: string; cefr?: string }
 
@@ -64,7 +64,7 @@ export interface AppEvent { event_type: string; detail: Record<string, unknown>;
 export interface Application {
   id: number; job_id: number; job_title: string; company_name: string; job_url: string; match_score: number | null;
   status: string; method: string; recipient_email: string | null; contact_verification: string | null;
-  contact_source_url: string | null; language: string; has_cover_letter: boolean; cv_filename: string | null;
+  contact_source_url: string | null; language: string; has_cover_letter: boolean; has_tailored_cv: boolean; cv_filename: string | null;
   approved_at: string | null; approved_by: string | null; sent_at: string | null; sending_method: string | null;
   attempts: number; last_error: string | null; follow_up_date: string | null; response_received: string;
   interview_status: string; final_result: string; notes: string; created_at: string;
@@ -74,7 +74,7 @@ export interface Application {
 export interface Automation {
   send_mode: "draft" | "approval" | "auto"; auto_send_consent_at: string | null; auto_send_min_score: number;
   auto_send_require_verified_contact: boolean; daily_send_limit: number; company_cooldown_days: number;
-  sending_paused: boolean; generate_cover_letters: boolean; auto_prepare_min_score: number; discovery_enabled: boolean;
+  sending_paused: boolean; generate_cover_letters: boolean; tailor_cv: boolean; auto_prepare_min_score: number; discovery_enabled: boolean;
   notification_min_score: number; notification_frequency: "immediate" | "daily"; notification_channels: string[];
   max_daily_notifications: number; notification_categories: string[]; notification_email: string | null;
   telegram_chat_id: string | null; discord_configured: boolean; data_retention_days: number; excel_auto_sync: boolean;

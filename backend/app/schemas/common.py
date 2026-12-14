@@ -279,6 +279,7 @@ class ApplicationOut(ORM):
     contact_source_url: str | None = None
     language: str
     has_cover_letter: bool = False
+    has_tailored_cv: bool = False
     cv_filename: str | None = None
     approved_at: datetime | None
     approved_by: str | None
@@ -334,6 +335,7 @@ class AutomationOut(ORM):
     company_cooldown_days: int
     sending_paused: bool
     generate_cover_letters: bool
+    tailor_cv: bool
     auto_prepare_min_score: int
     discovery_enabled: bool
     notification_min_score: int
@@ -357,6 +359,7 @@ class AutomationIn(BaseModel):
     company_cooldown_days: int | None = Field(default=None, ge=7, le=365)
     sending_paused: bool | None = None
     generate_cover_letters: bool | None = None
+    tailor_cv: bool | None = None
     auto_prepare_min_score: int | None = Field(default=None, ge=0, le=100)
     discovery_enabled: bool | None = None
     notification_min_score: int | None = Field(default=None, ge=0, le=100)

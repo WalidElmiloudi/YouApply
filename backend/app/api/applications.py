@@ -50,6 +50,7 @@ def to_out(app: Application, full: bool = False) -> ApplicationOut:
         contact_source_url=app.contact.source_url if app.contact else None,
         language=app.language,
         has_cover_letter=bool(app.cover_letter_path and Path(app.cover_letter_path).exists()),
+        has_tailored_cv=bool(app.tailored_cv_path and Path(app.tailored_cv_path).exists()),
         cv_filename=app.cv_document.original_filename if app.cv_document else None,
         approved_at=app.approved_at,
         approved_by=app.approved_by,
@@ -187,3 +188,16 @@ def cover_letter(application_id: int, user: CurrentUser, db: DB):
     if not app.cover_letter_path or not Path(app.cover_letter_path).exists():
         raise HTTPException(404, "No cover letter for this application")
     return FileResponse(app.cover_letter_path, media_type="application/pdf", filename=Path(app.cover_letter_path).name)
+
+
+@router.get("/{application_id}/cv")
+def tailored_cv(application_id: int, user: CurrentUser, db: DB):
+    """The CV that will be attached: the tailored PDF when generated, otherwise the uploaded original."""
+    app = _get(db, user, application_id)
+    if app.tailored_cv_path and Path(app.tailored_cv_path).exists():
+        return FileResponse(
+            app.tailored_cv_path, media_type="application/pdf", filename=Path(app.tailored_cv_path).name
+        )
+    if app.cv_document and Path(app.cv_document.stored_path).exists():
+        return FileResponse(app.cv_document.stored_path, filename=app.cv_document.original_filename)
+    raise HTTPException(404, "No CV for this application")

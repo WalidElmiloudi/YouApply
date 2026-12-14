@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.core.database import utcnow
 from app.models import Application, ApplicationEvent, EmailAccount, EmailDraft, JobMatch, JobOffer, User
 from app.services.contact_discovery.service import best_contact
+from app.services.cv_tailor import render_cv_pdf, tailor_cv
 from app.services.email_generator.cover_letter import letter_body_from_email, render_cover_letter
 from app.services.email_generator.generator import generate_email
 from app.services.email_generator.language import select_language
@@ -126,6 +127,14 @@ def prepare_application(
             city,
         )
         application.cover_letter_path = str(path) if path else None
+    application.tailored_cv_path = None
+    if automation is None or automation.tailor_cv:
+        try:
+            tailored = tailor_cv(profile, job)  # headings follow the CV text, not the e-mail
+            cv_path = render_cv_pdf(tailored, directory / f"cv_tailored_{tailored.language}.pdf")
+            application.tailored_cv_path = str(cv_path) if cv_path else None
+        except Exception:  # a rendering problem must not block the application; the original CV is used
+            logger.exception("Tailored CV generation failed for application %s", application.id)
     log_event(
         db,
         application,
@@ -288,9 +297,11 @@ def send_application(db: Session, application: Application) -> Application:
 
     draft = application.drafts[-1]
     attachments = []
-    if application.cv_document:
+    name = re.sub(r"[^A-Za-z0-9]+", "_", user.profile.full_name or "CV").strip("_")
+    if application.tailored_cv_path and Path(application.tailored_cv_path).exists():
+        attachments.append(Attachment(Path(application.tailored_cv_path), f"CV_{name}.pdf"))
+    elif application.cv_document:
         ext = Path(application.cv_document.stored_path).suffix
-        name = re.sub(r"[^A-Za-z0-9]+", "_", user.profile.full_name or "CV").strip("_")
         attachments.append(Attachment(Path(application.cv_document.stored_path), f"CV_{name}{ext}"))
     if application.cover_letter_path and Path(application.cover_letter_path).exists():
         label = {"fr": "Lettre_de_motivation", "en": "Cover_letter", "ar": "Cover_letter_AR"}[application.language]
