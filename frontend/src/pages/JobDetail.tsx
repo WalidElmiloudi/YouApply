@@ -1,6 +1,7 @@
 import { ArrowLeft, Bookmark, Building2, ExternalLink, EyeOff, Globe, Linkedin, Mail, Search, Send, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ApplyNow } from "../components/ApplyNow";
 import { EligibilityBadge } from "../components/JobBits";
 import { Alert, Badge, Button, Card, PageHeader, ScoreRing, Select, Spinner, Textarea, categoryTone } from "../components/ui";
 import { useApiMutation, useApiQuery } from "../hooks/useApi";
@@ -105,30 +106,24 @@ export default function JobDetail() {
 
         <div className="space-y-6">
           <Card title="Apply">
-            {application ? (
-              <div className="space-y-3 text-sm">
-                <p>Application status: <Badge tone="brand">{label(application.status)}</Badge></p>
-                <Link to={`/applications?open=${application.id}`}><Button className="w-full"><Send className="h-4 w-4" />Open application</Button></Link>
-              </div>
-            ) : (
-              <div className="space-y-3 text-sm">
-                <p className="text-slate-600">Method: <strong>{METHOD[job.application_method]}</strong></p>
-                {job.application_method === "direct_email" ? (
-                  <>
+            <div className="space-y-3 text-sm">
+              <p className="text-slate-600">Method: <strong>{METHOD[job.application_method]}</strong>
+                {application && <> · <Badge tone="brand">{label(application.status)}</Badge></>}</p>
+              {application && ["sent", "applied_externally", "sending", "approved"].includes(application.status) ? (
+                <Link to={`/applications?open=${application.id}`}><Button className="w-full" variant="secondary"><Send className="h-4 w-4" />Open application</Button></Link>
+              ) : (
+                <>
+                  {job.application_method === "direct_email" && (
                     <Select value={language} onChange={(e) => setLanguage(e.target.value)}>
                       <option value="">Language: automatic</option><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option>
                     </Select>
-                    <Button className="w-full" onClick={() => prepare.mutate(undefined)} loading={prepare.isPending}><Mail className="h-4 w-4" />Prepare application</Button>
-                    <p className="text-xs text-slate-500">A draft is generated from your CV for you to review. Nothing is sent without your approval.</p>
-                  </>
-                ) : (
-                  <>
-                    <a href={job.apply_url || job.url} target="_blank" rel="noreferrer"><Button className="w-full"><ExternalLink className="h-4 w-4" />Apply on the website</Button></a>
-                    <Button variant="secondary" className="w-full" onClick={() => prepare.mutate(undefined)} loading={prepare.isPending}>Prepare tailored CV + cover letter</Button>
-                  </>
-                )}
-              </div>
-            )}
+                  )}
+                  <ApplyNow job={job} existing={application} language={language} />
+                  {!application && <Button variant="ghost" className="w-full" onClick={() => prepare.mutate(undefined)} loading={prepare.isPending}><Mail className="h-4 w-4" />Prepare a draft to edit first</Button>}
+                  {application && <Link to={`/applications?open=${application.id}`}><Button className="w-full" variant="ghost">Open the draft</Button></Link>}
+                </>
+              )}
+            </div>
           </Card>
           <Card title="Company" action={<Button size="sm" variant="ghost" onClick={() => research.mutate(undefined)} loading={research.isPending}><Search className="h-3.5 w-3.5" />Research</Button>}>
             {job.company ? (

@@ -88,6 +88,11 @@ def update_llm(payload: LLMSettingsIO, user: CurrentUser, db: DB):
 # --- E-mail accounts ----------------------------------------------------------
 @router.get("/email-accounts", response_model=list[EmailAccountOut])
 def list_accounts(user: CurrentUser, db: DB):
+    if app_settings.demo_mode:  # the simulated mailbox exists from the start in demo mode
+        from app.services.applications import default_account
+
+        default_account(db, user)
+        db.commit()
     return list(db.scalars(select(EmailAccount).where(EmailAccount.user_id == user.id)))
 
 

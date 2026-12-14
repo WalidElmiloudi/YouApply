@@ -243,6 +243,19 @@ Tick the repositories, confirm the account is yours, then click **Import**. Jobs
 GitHub allows 60 anonymous requests per hour, and about 50 are used per scan. To scan more often, add a token
 (no scopes needed) as `GITHUB_TOKEN` in `.env`.
 
+### Apply now (one click)
+On a job page, **Apply now** does everything for offers that publish an HR e-mail:
+1. It writes the e-mail and generates the tailored CV and the cover letter.
+2. It shows one confirmation (from, to, subject, text, attachments).
+3. **Send application** sends it from your own mailbox. Clicking it is your approval.
+
+Tick *"Next time, send as soon as I click Apply now"* to skip the confirmation. The safeguards still apply: no
+duplicate applications, a company cooldown, the daily limit, opted-out contacts are never e-mailed, and the pause
+switch. Use **Prepare a draft to edit first** to rewrite before sending.
+
+For offers applied to on a website, the same button opens the employer's page and prepares your documents. You upload
+them and submit, then click **I applied**.
+
 ### Tailored CV per offer
 For each prepared application, a one-page PDF CV is generated from your profile:
 * **Selected and ordered:** the skills the offer asks for come first, then related ones, and the most relevant
